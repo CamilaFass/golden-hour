@@ -1,0 +1,56 @@
+---
+import '@fontsource-variable/inter';
+import '@fontsource/space-grotesk/500.css';
+import '@fontsource/space-grotesk/700.css';
+import '../styles/global.css';
+import { languages, langs, pathFor, ui, type Lang } from '../i18n/ui';
+import { GEOCODER } from '../lib/geocode';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = ui[lang];
+const site = Astro.site;
+const abs = (path: string) => (site ? new URL(path, site).href : undefined);
+const canonical = abs(pathFor(lang));
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+// The page may only load files from this site, and may only talk to the place-search
+// service. Sun times never need the network.
+const csp = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "font-src 'self'",
+  "img-src 'self'",
+  `connect-src ${GEOCODER}`,
+  "form-action 'none'",
+  "base-uri 'none'",
+].join('; ');
+---
+<!doctype html>
+<html lang={languages[lang].htmlLang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content={csp} />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0d1220" />
+    <title>{t.title}</title>
+    <meta name="description" content={t.description} />
+    {canonical && <link rel="canonical" href={canonical} />}
+    {site && langs.map((l) => <link rel="alternate" hreflang={languages[l].htmlLang} href={abs(pathFor(l))} />)}
+    {site && <link rel="alternate" hreflang="x-default" href={abs(pathFor('en'))} />}
+    <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
+    {site && <link rel="sitemap" href={`${base}/sitemap-index.xml`} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={t.title} />
+    <meta property="og:description" content={t.description} />
+    {canonical && <meta property="og:url" content={canonical} />}
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

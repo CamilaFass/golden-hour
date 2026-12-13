@@ -1,0 +1,164 @@
+---
+import Base from '../layouts/Base.astro';
+import { languages, langs, pathFor, ui, type Lang } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = ui[lang];
+const firstFrame = 'https://camilafass.github.io/first-frame/';
+const repo = 'https://github.com/CamilaFass/golden-hour';
+// Words the page script needs, handed over as data (not code).
+const scriptStrings = JSON.stringify({ ...t, locale: languages[lang].htmlLang, geoLang: languages[lang].geo, lang });
+---
+<Base lang={lang}>
+  <a class="skip" href="#planner">{t.skip}</a>
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="logo" href={pathFor(lang)}>
+        <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 22h24"></path><path d="M9 22a7 7 0 0 1 14 0"></path><path d="M16 7v4M7 12l2.2 2.2M25 12l-2.2 2.2"></path></svg>
+        Golden Hour
+      </a>
+      <nav class="nav-links" aria-label="Golden Hour">
+        <a href={firstFrame}>{t.navFf}</a>
+        <div class="lang-switch" role="group" aria-label={t.langLabel}>
+          {langs.map((l) => (
+            <a
+              href={pathFor(l)}
+              hreflang={languages[l].htmlLang}
+              lang={languages[l].htmlLang}
+              title={languages[l].name}
+              aria-label={languages[l].name}
+              aria-current={l === lang ? 'page' : undefined}
+              data-lang={l}
+            >{languages[l].label}</a>
+          ))}
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap" id="planner" tabindex="-1">
+    <section class="hero">
+      <p class="eyebrow">{t.eyebrow}</p>
+      <h1>{t.h1}</h1>
+      <p class="hero-sub">{t.sub}</p>
+    </section>
+
+    <div class="controls">
+      <form class="field field-place" id="search-form" role="search">
+        <label for="place">{t.placeLabel}</label>
+        <div class="input-row">
+          <input id="place" type="search" autocomplete="off" placeholder={t.placeHint} required maxlength="100" />
+          <button type="submit" class="btn btn-primary">{t.search}</button>
+        </div>
+      </form>
+      <button type="button" class="btn btn-ghost locate" id="locate">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path></svg>
+        <span>{t.useLocation}</span>
+      </button>
+      <div class="field field-date">
+        <label for="date">{t.dateLabel}</label>
+        <div class="input-row">
+          <button type="button" class="btn btn-ghost icon-btn" id="prev" aria-label={t.prevDay}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+          </button>
+          <input id="date" type="date" required />
+          <button type="button" class="btn btn-ghost icon-btn" id="next" aria-label={t.nextDay}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+          </button>
+          <button type="button" class="btn btn-ghost" id="today">{t.today}</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="status" id="search-status" role="status" aria-live="polite"></p>
+    <div class="results" id="results" hidden>
+      <p class="results-title" id="results-title">{t.pickPlace}</p>
+      <ul id="results-list" aria-labelledby="results-title"></ul>
+    </div>
+
+    <section class="place-line" aria-live="polite">
+      <h2 id="place-name"></h2>
+      <p id="zone-note"></p>
+    </section>
+
+    <div class="cards">
+      <section class="card countdown" aria-labelledby="count-label">
+        <p class="count-label" id="count-label"></p>
+        <p class="count-value" id="count-value"></p>
+        <p class="count-detail" id="count-detail"></p>
+        <button type="button" class="btn btn-primary" id="add-cal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>
+          {t.addCal}
+        </button>
+      </section>
+
+      <section class="card facts-card">
+        <dl class="facts">
+          <div><dt>{t.sunrise}</dt><dd id="sunrise"></dd><dd class="sub" id="sunrise-dir"></dd></div>
+          <div><dt>{t.sunset}</dt><dd id="sunset"></dd><dd class="sub" id="sunset-dir"></dd></div>
+          <div><dt>{t.daylight}</dt><dd id="daylight"></dd></div>
+          <div><dt>{t.highest}</dt><dd id="highest"></dd><dd class="sub" id="highest-time"></dd></div>
+        </dl>
+        <p class="polar-note" id="polar-note" hidden></p>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="day-title">
+      <h2 class="card-title" id="day-title"></h2>
+      <div class="timeline" aria-hidden="true">
+        <div class="now" id="now" hidden><span>{t.nowWord}</span></div>
+        <div class="bar" id="bar"></div>
+        <div class="ticks" id="ticks"></div>
+      </div>
+      <ul class="legend">
+        <li><span class="swatch swatch-blue"></span><div><strong>{t.blue}</strong><span id="blue-times"></span><span class="muted">{t.blueText}</span></div></li>
+        <li><span class="swatch swatch-golden"></span><div><strong>{t.golden}</strong><span id="golden-times"></span><span class="muted">{t.goldenText}</span></div></li>
+        <li><span class="swatch swatch-day"></span><div><strong>{t.day}</strong><span id="day-times"></span><span class="muted">{t.dayText}</span></div></li>
+      </ul>
+    </section>
+
+    <div class="two">
+      <section class="card where" aria-labelledby="where-title">
+        <h2 class="card-title" id="where-title">{t.whereTitle}</h2>
+        <svg id="chart" class="chart" viewBox="0 0 280 280" role="img" aria-label={t.chartLabel}></svg>
+        <p id="dot-note" class="muted"></p>
+        <p id="rise-tip"></p>
+        <p class="tip">{t.tip}</p>
+      </section>
+
+      <section class="card week" aria-labelledby="week-title">
+        <h2 class="card-title" id="week-title">{t.weekTitle}</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">{t.colDay}</th><th scope="col">{t.morning}</th><th scope="col">{t.evening}</th></tr></thead>
+            <tbody id="week"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="how">
+      <h2>{t.howTitle}</h2>
+      <div class="how-grid">
+        <p>{t.how1}</p>
+        <p>{t.how2}</p>
+        <p>{t.how3}</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <span>{t.madeBy}</span>
+      <span class="footer-links"><a href={firstFrame}>First Frame</a><a href="https://camilafass.github.io/photo-peek/">Photo Peek</a><a href={repo}>{t.source}</a></span>
+    </div>
+  </footer>
+
+  <script type="application/json" id="strings" set:html={scriptStrings} />
+  <script>
+    import '../scripts/app';
+  </script>
+</Base>

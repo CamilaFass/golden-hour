@@ -1,0 +1,11 @@
+---
+import Planner from '../../components/Planner.astro';
+import { langs, defaultLang, type Lang } from '../../i18n/ui';
+
+// One page per language other than English: /fr/, /pt-br/, /es/
+export function getStaticPaths() {
+  return langs.filter((lang) => lang !== defaultLang).map((lang) => ({ params: { lang } }));
+}
+const { lang } = Astro.params as { lang: Lang };
+---
+<Planner lang={lang} />
