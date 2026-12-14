@@ -162,7 +162,7 @@ function renderCountdown(now: number) {
   const kind = segment.end <= day.noon ? t.morning : segment.start >= day.noon ? t.evening : t.goldenWord;
   const startDay = dateIn(segment.start, place.timeZone);
   const when = startDay === todayDate ? t.todayWord : startDay === addDays(todayDate, 1) ? t.tomorrowWord : formatShortDate(startDay, t.locale);
-  $('count-detail').textContent = `${kind} · ${when} · ${range(segment)}`;
+  $('count-detail').textContent = `${kind}, ${when}, ${range(segment)}`;
 }
 
 function renderFacts(plan: DayPlan) {
@@ -192,7 +192,7 @@ function renderTimeline(plan: DayPlan) {
       const el = document.createElement('div');
       el.className = `seg seg-${s.phase}`;
       el.style.width = `${(((s.end - s.start) / length) * 100).toFixed(3)}%`;
-      el.title = `${t[s.phase]} · ${range(s)}`;
+      el.title = `${t[s.phase]}, ${range(s)}`;
       return el;
     }),
   );
@@ -213,7 +213,7 @@ function renderTimeline(plan: DayPlan) {
 
   const legend = (phase: Phase, id: string) => {
     const segs = plan.segments.filter((s) => s.phase === phase);
-    $(id).textContent = segs.length ? segs.map(range).join(' · ') : t.none;
+    $(id).textContent = segs.length ? segs.map(range).join('\n') : t.none;
   };
   legend('blue', 'blue-times');
   legend('golden', 'golden-times');
@@ -224,7 +224,10 @@ function renderNow(plan: DayPlan, now: number) {
   const marker = $('now');
   const showing = now >= plan.start && now < plan.end;
   marker.hidden = !showing;
-  if (showing) marker.style.left = `${(((now - plan.start) / (plan.end - plan.start)) * 100).toFixed(3)}%`;
+  if (!showing) return;
+  marker.style.left = `${(((now - plan.start) / (plan.end - plan.start)) * 100).toFixed(3)}%`;
+  const { altitude } = sunPosition(now, place.latitude, place.longitude);
+  $('now-sun').style.top = `calc(var(--plot-height) * ${(skyScale(plan)(altitude) / SKY_H).toFixed(4)})`;
 }
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -233,6 +236,44 @@ function svg(tag: string, attrs: Record<string, string | number>, text?: string)
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
   if (text) el.textContent = text;
   return el;
+}
+
+/* The sun's height through the day. An inverse-sinh scale gives the degrees around the
+   horizon, where golden and blue hour happen, most of the room, and stays smooth. */
+const SKY_W = 1000;
+const SKY_H = 240;
+const bend = (altitude: number) => Math.asinh(altitude / 8);
+
+function skyScale(plan: DayPlan): (altitude: number) => number {
+  const heights = plan.path.map((p) => p.altitude);
+  const top = bend(Math.max(15, ...heights)) + 0.15;
+  const bottom = bend(Math.min(-15, ...heights)) - 0.15;
+  return (altitude) => ((top - bend(altitude)) / (top - bottom)) * SKY_H;
+}
+
+function renderCurve(plan: DayPlan) {
+  const y = skyScale(plan);
+  const x = (ms: number) => ((ms - plan.start) / (plan.end - plan.start)) * SKY_W;
+  const band = (from: number, to: number, name: string) =>
+    svg('rect', { x: 0, y: y(from), width: SKY_W, height: y(to) - y(from), class: name });
+
+  // One line per phase, so each stretch of the path takes the colour of its light.
+  const lines: Record<Phase, string> = { night: '', blue: '', golden: '', day: '' };
+  plan.path.slice(1).forEach((point, i) => {
+    const prev = plan.path[i]!;
+    const phase = phaseAt((prev.altitude + point.altitude) / 2);
+    lines[phase] += `M${x(prev.time).toFixed(1)} ${y(prev.altitude).toFixed(1)}L${x(point.time).toFixed(1)} ${y(point.altitude).toFixed(1)}`;
+  });
+
+  $('curve').replaceChildren(
+    svg('rect', { x: 0, y: y(0), width: SKY_W, height: SKY_H - y(0), class: 'ground' }),
+    band(6, -4, 'band-golden'),
+    band(-4, -6, 'band-blue'),
+    svg('line', { x1: 0, y1: y(0), x2: SKY_W, y2: y(0), class: 'horizon' }),
+    ...(Object.keys(lines) as Phase[]).map((phase) => svg('path', { d: lines[phase], class: `sun-${phase}` })),
+  );
+  $('deg-high').style.top = `${((y(6) / SKY_H) * 100).toFixed(2)}%`;
+  $('deg-low').style.top = `${((y(-6) / SKY_H) * 100).toFixed(2)}%`;
 }
 
 function renderChart(plan: DayPlan, now: number) {
@@ -319,6 +360,7 @@ function render() {
   renderCountdown(now);
   renderFacts(plan);
   renderTimeline(plan);
+  renderCurve(plan);
   renderNow(plan, now);
   renderChart(plan, now);
   renderWeek();

@@ -15,7 +15,7 @@ const scriptStrings = JSON.stringify({ ...t, locale: languages[lang].htmlLang, g
 <Base lang={lang}>
   <a class="skip" href="#planner">{t.skip}</a>
   <header class="site-header">
-    <div class="wrap nav">
+    <div class="container nav">
       <a class="logo" href={pathFor(lang)}>
         <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 22h24"></path><path d="M9 22a7 7 0 0 1 14 0"></path><path d="M16 7v4M7 12l2.2 2.2M25 12l-2.2 2.2"></path></svg>
         Golden Hour
@@ -39,26 +39,50 @@ const scriptStrings = JSON.stringify({ ...t, locale: languages[lang].htmlLang, g
     </div>
   </header>
 
-  <main class="wrap" id="planner" tabindex="-1">
-    <section class="hero">
-      <p class="eyebrow">{t.eyebrow}</p>
-      <h1>{t.h1}</h1>
-      <p class="hero-sub">{t.sub}</p>
-    </section>
-
-    <div class="controls">
-      <form class="field field-place" id="search-form" role="search">
+  <main id="planner" tabindex="-1">
+    <div class="container first">
+      <div class="hero">
+        <section class="hero-ask">
+          <h1>{t.h1}</h1>
+          <p class="lead">{t.sub}</p>
+          <div class="finder">
+            <form class="field field-place" id="search-form" role="search">
         <label for="place">{t.placeLabel}</label>
         <div class="input-row">
           <input id="place" type="search" autocomplete="off" placeholder={t.placeHint} required maxlength="100" />
           <button type="submit" class="btn btn-primary">{t.search}</button>
         </div>
       </form>
-      <button type="button" class="btn btn-ghost locate" id="locate">
+            <button type="button" class="btn btn-ghost locate" id="locate">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path></svg>
         <span>{t.useLocation}</span>
       </button>
-      <div class="field field-date">
+            <p class="status" id="search-status" role="status" aria-live="polite"></p>
+    <div class="results" id="results" hidden>
+      <p class="results-title" id="results-title">{t.pickPlace}</p>
+      <ul id="results-list" aria-labelledby="results-title"></ul>
+    </div>
+          </div>
+        </section>
+
+        <section class="countdown" aria-labelledby="count-label">
+          <h2 class="count-label" id="count-label"></h2>
+          <p class="count-value num" id="count-value"></p>
+          <p class="count-detail" id="count-detail"></p>
+          <button type="button" class="btn btn-primary" id="add-cal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>
+          {t.addCal}
+        </button>
+        </section>
+      </div>
+
+      <div class="sky">
+        <div class="sky-bar">
+          <section class="place-line" aria-live="polite">
+            <h2 id="place-name"></h2>
+            <p id="zone-note"></p>
+          </section>
+          <div class="field field-date">
         <label for="date">{t.dateLabel}</label>
         <div class="input-row">
           <button type="button" class="btn btn-ghost icon-btn" id="prev" aria-label={t.prevDay}>
@@ -71,48 +95,22 @@ const scriptStrings = JSON.stringify({ ...t, locale: languages[lang].htmlLang, g
           <button type="button" class="btn btn-ghost" id="today">{t.today}</button>
         </div>
       </div>
-    </div>
-
-    <p class="status" id="search-status" role="status" aria-live="polite"></p>
-    <div class="results" id="results" hidden>
-      <p class="results-title" id="results-title">{t.pickPlace}</p>
-      <ul id="results-list" aria-labelledby="results-title"></ul>
-    </div>
-
-    <section class="place-line" aria-live="polite">
-      <h2 id="place-name"></h2>
-      <p id="zone-note"></p>
-    </section>
-
-    <div class="cards">
-      <section class="card countdown" aria-labelledby="count-label">
-        <p class="count-label" id="count-label"></p>
-        <p class="count-value" id="count-value"></p>
-        <p class="count-detail" id="count-detail"></p>
-        <button type="button" class="btn btn-primary" id="add-cal">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>
-          {t.addCal}
-        </button>
-      </section>
-
-      <section class="card facts-card">
-        <dl class="facts">
-          <div><dt>{t.sunrise}</dt><dd id="sunrise"></dd><dd class="sub" id="sunrise-dir"></dd></div>
-          <div><dt>{t.sunset}</dt><dd id="sunset"></dd><dd class="sub" id="sunset-dir"></dd></div>
-          <div><dt>{t.daylight}</dt><dd id="daylight"></dd></div>
-          <div><dt>{t.highest}</dt><dd id="highest"></dd><dd class="sub" id="highest-time"></dd></div>
-        </dl>
-        <p class="polar-note" id="polar-note" hidden></p>
-      </section>
-    </div>
-
-    <section class="card" aria-labelledby="day-title">
-      <h2 class="card-title" id="day-title"></h2>
-      <div class="timeline" aria-hidden="true">
-        <div class="now" id="now" hidden><span>{t.nowWord}</span></div>
-        <div class="bar" id="bar"></div>
-        <div class="ticks" id="ticks"></div>
+        </div>
+        <div class="timeline" aria-hidden="true">
+          <div class="plot">
+            <svg id="curve" class="curve" viewBox="0 0 1000 240" preserveAspectRatio="none"></svg>
+            <span class="deg num" id="deg-high">6°</span>
+            <span class="deg num" id="deg-low">−6°</span>
+          </div>
+          <div class="bar" id="bar"></div>
+          <div class="ticks num" id="ticks"></div>
+          <div class="now" id="now" hidden><span>{t.nowWord}</span><i id="now-sun"></i></div>
+        </div>
       </div>
+    </div>
+
+    <section class="container light" aria-labelledby="day-title">
+      <h2 id="day-title"></h2>
       <ul class="legend">
         <li><span class="swatch swatch-blue"></span><div><strong>{t.blue}</strong><span id="blue-times"></span><span class="muted">{t.blueText}</span></div></li>
         <li><span class="swatch swatch-golden"></span><div><strong>{t.golden}</strong><span id="golden-times"></span><span class="muted">{t.goldenText}</span></div></li>
@@ -120,29 +118,38 @@ const scriptStrings = JSON.stringify({ ...t, locale: languages[lang].htmlLang, g
       </ul>
     </section>
 
-    <div class="two">
-      <section class="card where" aria-labelledby="where-title">
-        <h2 class="card-title" id="where-title">{t.whereTitle}</h2>
+    <section class="container where" aria-labelledby="where-title">
+      <div class="where-chart">
+        <h2 id="where-title">{t.whereTitle}</h2>
         <svg id="chart" class="chart" viewBox="0 0 280 280" role="img" aria-label={t.chartLabel}></svg>
         <p id="dot-note" class="muted"></p>
+      </div>
+      <div class="where-facts">
+        <dl class="facts">
+          <div><dt>{t.sunrise}</dt><dd id="sunrise"></dd><dd class="sub" id="sunrise-dir"></dd></div>
+          <div><dt>{t.sunset}</dt><dd id="sunset"></dd><dd class="sub" id="sunset-dir"></dd></div>
+          <div><dt>{t.daylight}</dt><dd id="daylight"></dd></div>
+          <div><dt>{t.highest}</dt><dd id="highest"></dd><dd class="sub" id="highest-time"></dd></div>
+        </dl>
+        <p class="polar-note" id="polar-note" hidden></p>
         <p id="rise-tip"></p>
         <p class="tip">{t.tip}</p>
-      </section>
+      </div>
+    </section>
 
-      <section class="card week" aria-labelledby="week-title">
-        <h2 class="card-title" id="week-title">{t.weekTitle}</h2>
-        <div class="table-wrap">
+    <section class="container week" aria-labelledby="week-title">
+      <h2 id="week-title">{t.weekTitle}</h2>
+      <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">{t.colDay}</th><th scope="col">{t.morning}</th><th scope="col">{t.evening}</th></tr></thead>
             <tbody id="week"></tbody>
           </table>
         </div>
-      </section>
-    </div>
+    </section>
 
-    <section class="how">
+    <section class="container how">
       <h2>{t.howTitle}</h2>
-      <div class="how-grid">
+      <div class="how-text">
         <p>{t.how1}</p>
         <p>{t.how2}</p>
         <p>{t.how3}</p>
@@ -151,9 +158,12 @@ const scriptStrings = JSON.stringify({ ...t, locale: languages[lang].htmlLang, g
   </main>
 
   <footer class="site-footer">
-    <div class="wrap footer-row">
-      <span>{t.madeBy}</span>
-      <span class="footer-links"><a href={firstFrame}>First Frame</a><a href="https://camilafass.github.io/photo-peek/">Photo Peek</a><a href={repo}>{t.source}</a></span>
+    <div class="container">
+      <p class="mast">Golden Hour</p>
+      <div class="footer-row">
+        <span>{t.madeBy}</span>
+        <span class="footer-links"><a href={firstFrame}>First Frame</a><a href="https://camilafass.github.io/photo-peek/">Photo Peek</a><a href={repo}>{t.source}</a></span>
+      </div>
     </div>
   </footer>
 
